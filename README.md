@@ -1,8 +1,34 @@
-# 🎯 Caccia Spese
+<p align="center">
+  <img src="docs/images/logo.png" alt="Logo di Caccia Spese" width="128">
+</p>
+
+<h1 align="center">Caccia Spese</h1>
+
+<p align="center">Abbonamenti, bollette e spese fisse in un posto solo, con avvisi prima delle scadenze e resoconto mensile e annuale</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Lucytek/caccia-spese?style=flat-square" alt="Licenza MIT"></a>
+  <img src="https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/app-PWA-5A0FC8?style=flat-square&logo=pwa&logoColor=white" alt="Progressive Web App">
+</p>
 
 Tiene in un solo posto tutti i pagamenti che si ripetono (abbonamenti, bollette, rate, bollo, assicurazione auto…), avvisa prima di ogni scadenza e mostra quanto si spende al mese e in un anno.
 
 È una web app da aggiungere alla schermata Home del telefono (PWA). Gira su un tuo server, per esempio un mini PC in casa: i dati restano lì.
+
+## Come si presenta
+
+<p align="center">
+  <img src="docs/images/home.png" alt="Home: spese del mese, già pagate e da pagare, prossime scadenze" width="32%">
+  <img src="docs/images/scadenze.png" alt="Scadenze raggruppate per mese con il totale" width="32%">
+  <img src="docs/images/resoconto.png" alt="Resoconto annuale con filtri e grafico per categoria" width="32%">
+</p>
+<p align="center">
+  <img src="docs/images/aggiungi.png" alt="Aggiunta di una nuova spesa ricorrente" width="32%">
+  <img src="docs/images/avvisi.png" alt="Impostazioni degli avvisi, calendario e riepilogo del mese" width="32%">
+</p>
+
+<p align="center"><sub>Screenshot con dati di esempio.</sub></p>
 
 ## Cosa fa
 
@@ -74,6 +100,7 @@ app/        server Python (aiohttp + SQLite)
   push.py       notifiche Web Push (VAPID)
   utenti.py     gestione account da terminale
 static/     l'app web (index.html, service worker, icone)
+docs/       logo e screenshot del README
 data/       database e chiavi, creati alla prima esecuzione (non nel repository)
 ```
 
