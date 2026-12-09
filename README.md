@@ -7,7 +7,7 @@
 <p align="center">Abbonamenti, bollette e spese fisse in un posto solo, con avvisi prima delle scadenze e resoconto mensile e annuale</p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/Lucytek/caccia-spese?style=flat-square" alt="Licenza MIT"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Lucytek/cacciaspese?style=flat-square" alt="Licenza MIT"></a>
   <img src="https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+">
   <img src="https://img.shields.io/badge/app-PWA-5A0FC8?style=flat-square&logo=pwa&logoColor=white" alt="Progressive Web App">
 </p>
@@ -56,7 +56,7 @@ Tiene in un solo posto tutti i pagamenti che si ripetono (abbonamenti, bollette,
 ## Installazione
 
 ```bash
-git clone https://github.com/Lucytek/caccia-spese.git ~/caccia-spese
+git clone https://github.com/Lucytek/cacciaspese.git ~/caccia-spese
 cd ~/caccia-spese
 sudo bash installa.sh
 ```
