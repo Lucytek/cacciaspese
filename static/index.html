@@ -1,0 +1,857 @@
+﻿<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f9d76">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Caccia Spese">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Caccia Spese</title>
+<style>
+  :root{--bg:#eef1f5;--card:#fff;--ink:#1c2430;--mute:#6b7686;--line:#e4e8ee;--brand:#0f9d76;--brand2:#e7f6f1;--red:#d64545;--orange:#e08a1e}
+  *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;background:#d9dee6;overflow:hidden;overscroll-behavior:none}
+  body{color:var(--ink)}
+  /* L'app occupa sempre tutto lo schermo, anche installata sulla schermata Home
+     (su iPhone "100%" lascia fuori la barra di stato: l'app risultava spostata in su con una striscia sotto il menu) */
+  .app{position:fixed;top:0;height:100vh;height:var(--app-h,100dvh);left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+  @media (max-width:520px){html,body{background:#fff}}
+  /* --top = altezza della barra di stato (ora, batteria). Il contenuto parte sotto, con un po' di margine. */
+  :root{--top:env(safe-area-inset-top, 0px);--bottom:env(safe-area-inset-bottom, 0px)}
+  header{flex-shrink:0;background:var(--brand);color:#fff;padding:calc(20px + var(--top)) 18px 14px}
+  header h1{font-size:20px}
+  header small{opacity:.85;font-size:12px}
+  main{flex:1;overflow-y:auto;padding:14px;-webkit-overflow-scrolling:touch}
+  nav{display:flex;flex-shrink:0;background:#fff;border-top:1px solid var(--line);padding-bottom:max(8px, calc(var(--bottom) - 8px))}
+  nav button{flex:1;border:0;background:none;padding:9px 0 10px;font-size:11px;color:var(--mute);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+  nav button span{font-size:19px}
+  nav button.on{color:var(--brand);font-weight:600}
+  .card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+  .big{font-size:30px;font-weight:700}
+  .mute{color:var(--mute);font-size:12px}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .kpi{background:var(--brand2);border-radius:12px;padding:10px}
+  .kpi b{font-size:17px;display:block}
+  h2{font-size:15px;margin:4px 2px 8px}
+  .item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+  .item:last-child{border-bottom:0}
+  .ico{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:19px;flex-shrink:0}
+  .item .t{flex:1;min-width:0}
+  .item .t b{font-size:14px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .amt{font-weight:700;font-size:14px;text-align:right;white-space:nowrap}
+  .badge{font-size:11px;padding:2px 7px;border-radius:20px;font-weight:600;display:inline-block;margin-top:2px}
+  .b-red{background:#fde8e8;color:var(--red)} .b-ora{background:#fdf0de;color:var(--orange)} .b-ok{background:#e6f4ee;color:var(--brand)} .b-grey{background:#eceff3;color:var(--mute)}
+  .alert{background:#fff;border-left:5px solid var(--orange);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:13px;display:flex;gap:10px;align-items:center;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+  .alert.red{border-color:var(--red)}
+  .alert .t{flex:1}
+  .mini{border:0;background:var(--brand);color:#fff;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .mini.grey{background:#eceff3;color:var(--ink)}
+  .seg{display:flex;background:#fff;border-radius:10px;padding:3px;margin-bottom:12px}
+  .seg button{flex:1;border:0;background:none;padding:7px;border-radius:8px;cursor:pointer;font-size:13px;color:var(--mute)}
+  .seg button.on{background:var(--brand);color:#fff;font-weight:600}
+  .chart{display:flex;align-items:flex-end;gap:4px;height:150px;padding-top:10px}
+  .bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;height:100%;justify-content:flex-end}
+  .bar .stack{width:100%;display:flex;flex-direction:column-reverse;border-radius:5px 5px 0 0;overflow:hidden;min-height:2px;background:var(--line)}
+  .bar small{font-size:10px;color:var(--mute)}
+  .bar.sel small{color:var(--ink);font-weight:700}
+  .bar.sel .stack{outline:2px solid var(--ink)}
+  .bar.now small{color:var(--brand);font-weight:700}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--mute);margin-top:10px}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px}
+  .catrow{margin:8px 0}
+  .track{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:4px}
+  .track div{height:100%}
+  label{font-size:12px;color:var(--mute);display:block;margin:10px 0 4px}
+  input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff;color:var(--ink)}
+  .chk{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:12px;color:var(--ink)}
+  .chk input{width:20px;height:20px}
+  .emojis{display:flex;flex-wrap:wrap;gap:6px}
+  .emojis span{font-size:20px;width:38px;height:38px;display:grid;place-items:center;border-radius:10px;background:#f3f5f8;cursor:pointer;border:2px solid transparent}
+  .emojis span.on{border-color:var(--brand);background:var(--brand2)}
+  .btn{width:100%;border:0;background:var(--brand);color:#fff;padding:12px;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;margin-top:12px;display:block;text-align:center}
+  .btn.ghost{background:#fff;color:var(--brand);border:1.5px solid var(--brand)}
+  .btn.danger{background:#fff;color:var(--red);border:1.5px solid var(--red)}
+  .toggle{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;gap:10px}
+  .modal{position:absolute;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:4}
+  .modal.show{display:flex}
+  .sheet{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:88%;overflow-y:auto}
+  .found{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px}
+  /* Nascosta: sale oltre il bordo dello schermo qualunque sia l'altezza della barra di stato, ed è anche invisibile */
+  .toast{position:absolute;top:calc(12px + var(--top));left:12px;right:12px;background:#1c2430;color:#fff;padding:12px 14px;border-radius:14px;font-size:13px;display:flex;gap:10px;align-items:center;
+    transform:translateY(calc(-100% - 40px - var(--top)));opacity:0;visibility:hidden;pointer-events:none;transition:transform .35s,opacity .35s,visibility 0s .35s;z-index:5}
+  .toast.show{transform:none;opacity:1;visibility:visible;pointer-events:auto;transition:transform .35s,opacity .35s}
+  .month-h{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;margin:14px 2px 6px;letter-spacing:.5px}
+  .empty{text-align:center;padding:24px 10px}
+  .empty div{font-size:44px;margin-bottom:8px}
+  .hidden{display:none}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{padding:7px 11px;border-radius:20px;background:#f0f2f5;font-size:13px;cursor:pointer;border:1.5px solid transparent;user-select:none}
+  .chip.on{background:var(--brand2);border-color:var(--brand);color:var(--brand);font-weight:600}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="toast" id="toast"></div>
+  <header>
+    <h1>🎯 Caccia Spese</h1>
+    <small id="sub"></small>
+  </header>
+  <main id="main"></main>
+  <nav>
+    <button data-t="home" class="on"><span>🏠</span>Home</button>
+    <button data-t="scad"><span>📅</span>Scadenze</button>
+    <button data-t="add"><span>➕</span>Aggiungi</button>
+    <button data-t="report"><span>📊</span>Resoconto</button>
+    <button data-t="avvisi"><span>⚙️</span>Avvisi</button>
+  </nav>
+  <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+  <input type="file" id="fileCSV" accept=".csv,.txt,.pdf,text/csv,application/pdf" multiple class="hidden">
+  <input type="file" id="fileBackup" accept=".json,application/json" class="hidden">
+</div>
+
+<script>
+/* iPhone con l'app sulla schermata Home: se il telefono non comunica l'altezza della barra di stato, la si mette a mano */
+(function(){
+  const sonda = document.createElement("div");
+  sonda.style.cssText = "position:fixed;top:0;height:var(--top);visibility:hidden;pointer-events:none";
+  document.body.appendChild(sonda);
+  const h = sonda.getBoundingClientRect().height; sonda.remove();
+  const iphoneApp = navigator.standalone === true || (/iPhone|iPad|iPod/.test(navigator.userAgent) && matchMedia("(display-mode: standalone)").matches);
+  if(iphoneApp && h < 20) document.documentElement.style.setProperty("--top", "50px");
+  /* iPhone con l'app sulla schermata Home. Misure reali (iPhone, iOS recente): schermo 844, area dell'app 797.
+     iOS mette l'app sotto la barra di stato ma la accorcia di 47 punti in fondo: sotto il menu resta una fascia
+     che l'app non può disegnare, e lì sta anche la lineetta per tornare alla Home.
+     Quindi: l'app è alta quanto l'area che iOS le dà davvero, e il menu non aggiunge spazio per la lineetta. */
+  if(iphoneApp){
+    const sb = document.createElement("div");
+    sb.style.cssText = "position:fixed;top:0;height:var(--bottom);visibility:hidden;pointer-events:none";
+    document.body.appendChild(sb);
+    const hb = sb.getBoundingClientRect().height; sb.remove();
+    const sistema = () => {
+      const s = document.documentElement.style;
+      const vert = matchMedia("(orientation: portrait)").matches;
+      const schermo = vert ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+      const mancante = schermo - innerHeight;          // quanto iOS toglie in fondo all'app
+      s.setProperty("--app-h", innerHeight + "px");
+      if(mancante >= 20) s.setProperty("--bottom", "0px");             // la lineetta è nella fascia fuori dall'app
+      else if(hb < 20 && schermo >= 812) s.setProperty("--bottom", "34px");
+      else s.removeProperty("--bottom");
+    };
+    sistema(); addEventListener("resize", sistema); addEventListener("orientationchange", () => setTimeout(sistema, 300));
+  }
+})();
+
+/* ================== DATI ================== */
+const KEY = "cacciaSpese.v1";
+const CAT = {
+  abb:{n:"Abbonamenti",c:"#8358c9",i:"📺"},
+  casa:{n:"Casa e bollette",c:"#3a6fd8",i:"💡"},
+  auto:{n:"Auto",c:"#e08a1e",i:"🚗"},
+  pers:{n:"Persona e sport",c:"#0f9d76",i:"🏋️"},
+  altro:{n:"Altro",c:"#7d8796",i:"💳"}
+};
+const FREQ = {1:"Mensile",2:"Bimestrale",3:"Trimestrale",4:"Quadrimestrale",6:"Semestrale",12:"Annuale",24:"Ogni 2 anni"};
+const EMOJI = ["📺","🎬","🎵","📦","☁️","🎮","📰","💡","🔥","💧","🌐","📱","🏠","🗑️","🚗","🧾","🛡️","🔧","⛽","🅿️","🏋️","💊","🎓","🐶","👶","💳","🏦","✂️"];
+const MESI = ["Gen","Feb","Mar","Apr","Mag","Giu","Lug","Ago","Set","Ott","Nov","Dic"];
+const MESIL = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
+
+/* I dati stanno sul mini PC; sul telefono resta una copia per quando sei offline. */
+const CACHE_KEY = "cacciaSpese.cache";
+let D = normalizza({}), VER = 0, UTENTE = null, daSalvare = false, inSync = false, timerSync = null, pronto = false;
+function normalizza(d){
+  d = d || {};
+  d.spese = d.spese || []; d.pagamenti = d.pagamenti || [];
+  d.imp = Object.assign({preavviso:3, ultimoAvviso:""}, d.imp || {});
+  return d;
+}
+function copiaLocale(pending){ try{ localStorage.setItem(CACHE_KEY, JSON.stringify({u:UTENTE, D, VER, pending})); }catch(e){} }
+function leggiCopia(){ try{ return JSON.parse(localStorage.getItem(CACHE_KEY)); }catch(e){ return null; } }
+function salvaD(){
+  if(!pronto) return;
+  daSalvare = true; copiaLocale(true);
+  clearTimeout(timerSync); timerSync = setTimeout(sincronizza, 400);
+}
+async function api(path, opt = {}){
+  const r = await fetch("api/" + path, Object.assign({credentials:"same-origin", headers:{"Content-Type":"application/json"}}, opt));
+  let j = {}; try{ j = await r.json(); }catch(e){}
+  if(r.status === 401 && j.login){ mostraLogin(); const e = new Error("login"); e.status = 401; throw e; }
+  if(!r.ok){ const e = new Error(j.error || ("Errore " + r.status)); e.status = r.status; e.data = j; throw e; }
+  return j;
+}
+async function sincronizza(){
+  if(!daSalvare || inSync || !UTENTE) return;
+  inSync = true; daSalvare = false;
+  try{
+    const r = await api("state", {method:"PUT", body:JSON.stringify({version:VER, data:D})});
+    VER = r.version; copiaLocale(daSalvare); offline(false);
+  }catch(e){
+    if(e.status === 409){
+      D = normalizza(e.data.data); VER = e.data.version; copiaLocale(false);
+      aggiornaScadenze(); go(); toast("🔄","Dati aggiornati da un altro dispositivo");
+    } else if(e.message !== "login"){ daSalvare = true; offline(true); }
+  }finally{
+    inSync = false;
+    if(daSalvare){ clearTimeout(timerSync); timerSync = setTimeout(sincronizza, navigator.onLine ? 400 : 15000); }
+  }
+}
+let eraOffline = false;
+function offline(si){ if(si && !eraOffline) toast("📴","Server non raggiungibile: salvo sul telefono e invio appena torna la connessione"); eraOffline = si; const s = document.getElementById("sub"); if(s && si) s.textContent = "📴 Offline – le modifiche verranno inviate al server"; }
+addEventListener("online", () => { if(daSalvare) sincronizza(); });
+
+/* ================== DATE ================== */
+const pad = n => String(n).padStart(2,"0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pd = s => { const [y,m,g] = s.split("-").map(Number); return new Date(y,m-1,g); };
+const oggi = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
+let OGGI = oggi();
+function addM(d,n,giorno){ const r = new Date(d.getFullYear(), d.getMonth()+n, 1); const dim = new Date(r.getFullYear(), r.getMonth()+1, 0).getDate(); r.setDate(Math.min(giorno||d.getDate(), dim)); return r; }
+const giorni = d => Math.round((d - OGGI) / 864e5);
+const dataBreve = d => d.toLocaleDateString("it-IT",{day:"numeric",month:"short"});
+const dataLunga = d => d.toLocaleDateString("it-IT",{day:"numeric",month:"long",year:"numeric"});
+const eur = v => v.toLocaleString("it-IT",{style:"currency",currency:"EUR"});
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nuovoId = () => Date.now()*1000 + Math.floor(Math.random()*1000);
+
+const attive = () => D.spese.filter(s => !s.fine);
+const trova = id => D.spese.find(s => s.id === id);
+
+/* Le spese con addebito automatico avanzano da sole quando la data passa */
+function aggiornaScadenze(){
+  OGGI = oggi(); let cambiato = false;
+  attive().forEach(s => {
+    if(!s.auto) return;
+    let p = pd(s.prox), guard = 0;
+    while(p < OGGI && guard++ < 500){
+      D.pagamenti.push({sid:s.id, nome:s.nome, imp:s.imp, scad:ymd(p), data:ymd(p), auto:true});
+      p = addM(p, s.freq, s.giorno); cambiato = true;
+    }
+    s.prox = ymd(p);
+  });
+  if(cambiato) salvaD();
+}
+
+/* Tutte le date di pagamento di una spesa in un intervallo */
+function occ(s, from, to){
+  const p = pd(s.prox), ini = pd(s.inizio || s.prox), fine = s.fine ? pd(s.fine) : null;
+  const out = []; let k = 0, d = p, g = 0;
+  while(d > from && g++ < 1000){ k--; d = addM(p, k*s.freq, s.giorno); }
+  g = 0;
+  while(d <= to && g++ < 1000){
+    if(d >= from && d >= ini && (!fine || d <= fine)) out.push(d);
+    k++; d = addM(p, k*s.freq, s.giorno);
+  }
+  return out;
+}
+function scadute(){ return attive().filter(s => !s.auto && pd(s.prox) < OGGI).map(s => ({s, d:pd(s.prox)})).sort((a,b)=>a.d-b.d); }
+function prossime(gg){
+  const to = new Date(OGGI); to.setDate(to.getDate()+gg);
+  const l = []; attive().forEach(s => occ(s, OGGI, to).forEach(d => l.push({s,d})));
+  return l.sort((a,b) => a.d-b.d || a.s.nome.localeCompare(b.s.nome));
+}
+function meseTot(y,m,filtro){
+  const from = new Date(y,m,1), to = new Date(y,m+1,0);
+  const r = {tot:0, cat:{}, voci:[]};
+  D.spese.filter(filtro || (() => true)).forEach(s => occ(s,from,to).forEach(d => { r.tot += s.imp; r.cat[s.cat] = (r.cat[s.cat]||0) + s.imp; r.voci.push({s,d}); }));
+  r.voci.sort((a,b)=>a.d-b.d); return r;
+}
+const costoAnnuo = s => s.imp * 12 / s.freq;
+function quando(d){ const g = giorni(d); return g < 0 ? `scaduta da ${-g} ${-g==1?"giorno":"giorni"}` : g === 0 ? "oggi" : g === 1 ? "domani" : `tra ${g} giorni`; }
+
+/* ================== FILTRI DEL RESOCONTO ================== */
+let filtri = {cat:[], freq:[]};
+const FREQ_PLURALE = {1:"Mensili",2:"Bimestrali",3:"Trimestrali",4:"Quadrimestrali",6:"Semestrali",12:"Annuali",24:"Ogni 2 anni"};
+const passaFiltri = s => (!filtri.cat.length || filtri.cat.includes(s.cat)) && (!filtri.freq.length || filtri.freq.includes(s.freq));
+function cambiaFiltro(tipo, v){
+  if(v === null) filtri[tipo] = [];
+  else { const a = filtri[tipo], i = a.indexOf(v); if(i >= 0) a.splice(i,1); else a.push(v); }
+  meseSel = null; go();
+}
+function scorciatoia(cat, freq){ filtri = {cat:cat ? [cat] : [], freq:freq ? [freq] : []}; meseSel = null; go(); }
+function descriviFiltro(){
+  const c = filtri.cat.map(k => (CAT[k]||CAT.altro).n), f = filtri.freq.map(k => (FREQ_PLURALE[k]||FREQ[k]||"").toLowerCase());
+  return [c.join(" + ") || "tutte le categorie", f.join(" + ") || "tutte le frequenze"].join(" · ");
+}
+function chip(on, testo, azione){ return `<span class="chip ${on?"on":""}" onclick="${azione}">${testo}</span>`; }
+function pannelloFiltri(){
+  const cats = Object.keys(CAT).filter(k => D.spese.some(s => s.cat === k));
+  const freqs = Object.keys(FREQ).map(Number).filter(f => D.spese.some(s => s.freq === f));
+  const solo = (c, f) => filtri.cat.join() === (c||"") && filtri.freq.join() === (f ? String(f) : "");
+  const sc = [["abb",1,"⭐ Abbonamenti mensili"],["casa",null,"💡 Bollette e casa"],["auto",null,"🚗 Auto"],[null,12,"📅 Solo annuali"]]
+    .filter(([c,f]) => D.spese.some(s => (!c || s.cat === c) && (!f || s.freq === f)));
+  return `<h2>🔎 Filtra</h2>
+  ${sc.length ? `<div class="mute" style="margin:2px 2px 6px">Scorciatoie</div>
+  <div class="chips">${sc.map(([c,f,t]) => chip(solo(c,f), t, `scorciatoia(${c?`'${c}'`:"null"},${f||"null"})`)).join("")}</div>` : ""}
+  <div class="mute" style="margin:12px 2px 6px">Categoria</div>
+  <div class="chips">${chip(!filtri.cat.length,"Tutte","cambiaFiltro('cat',null)")}${cats.map(k => chip(filtri.cat.includes(k), CAT[k].i+" "+CAT[k].n, `cambiaFiltro('cat','${k}')`)).join("")}</div>
+  <div class="mute" style="margin:12px 2px 6px">Ogni quanto si paga</div>
+  <div class="chips">${chip(!filtri.freq.length,"Tutte","cambiaFiltro('freq',null)")}${freqs.map(f => chip(filtri.freq.includes(f), FREQ_PLURALE[f]||FREQ[f], `cambiaFiltro('freq',${f})`)).join("")}</div>`;
+}
+function riepilogoFiltro(){
+  if(!filtri.cat.length && !filtri.freq.length) return "";
+  const l = attive().filter(passaFiltri).sort((a,b) => costoAnnuo(b) - costoAnnuo(a));
+  if(!l.length) return `<div class="card"><p class="mute">Nessuna spesa attiva con questi filtri.</p></div>`;
+  const annuo = l.reduce((a,s) => a + costoAnnuo(s), 0), tuttiMensili = l.every(s => s.freq === 1);
+  return `<div class="card" style="border:2px solid var(--brand)"><div class="mute">${esc(descriviFiltro())}</div>
+  <div class="big">${eur(annuo/12)} <span style="font-size:15px;font-weight:600">al mese</span></div>
+  <div class="mute">${tuttiMensili ? "Esatto: li paghi tutti ogni mese." : "Media: le spese non mensili sono divise sui 12 mesi."}</div>
+  <div class="kpis"><div class="kpi"><span class="mute">In un anno</span><b>${eur(annuo)}</b></div><div class="kpi"><span class="mute">Quante spese</span><b>${l.length}</b></div></div>
+  <h2 style="margin-top:14px">Dal più caro</h2>${l.map(s => riga(s, null, s.freq === 1 ? "" : `<div class="mute">= ${eur(costoAnnuo(s)/12)} al mese</div>`)).join("")}</div>`;
+}
+
+/* ================== INTERFACCIA ================== */
+let tab = "home", annoSel = OGGI.getFullYear(), meseSel = null, edit = null, emojiSel = null, trovati = [];
+
+function badge(d){
+  const g = giorni(d);
+  if(g < 0) return `<span class="badge b-red">scaduta</span>`;
+  if(g <= D.imp.preavviso) return `<span class="badge b-red">${quando(d)}</span>`;
+  if(g <= 14) return `<span class="badge b-ora">tra ${g} giorni</span>`;
+  return `<span class="badge b-ok">${dataBreve(d)}</span>`;
+}
+function riga(s, d, extra=""){
+  const c = CAT[s.cat] || CAT.altro;
+  return `<div class="item" onclick="dettaglio(${s.id})"><div class="ico" style="background:${c.c}22">${s.ico||c.i}</div>
+  <div class="t"><b>${esc(s.nome)}</b><span class="mute">${FREQ[s.freq]} · ${c.n}${s.auto?" · 🔁 automatico":""}</span>${extra}</div>
+  <div class="amt">${eur(s.imp)}<br>${d ? badge(d) : ""}</div></div>`;
+}
+function vuoto(){
+  return `<div class="card empty"><div>🎯</div><h2>Nessuna spesa ancora</h2>
+  <p class="mute">Aggiungi i tuoi abbonamenti, bollette, bollo e assicurazione: Caccia Spese ti avvisa prima di ogni scadenza.</p>
+  <button class="btn" onclick="vai('add')">➕ Aggiungi la prima spesa</button>
+  <button class="btn ghost" onclick="apriCSV()">🔍 Importa estratto conto (PDF o CSV)</button>
+  <button class="btn ghost" onclick="caricaEsempio()">👀 Prova con dati di esempio</button></div>`;
+}
+
+const V = {
+home(){
+  if(!attive().length) return vuoto();
+  const y = OGGI.getFullYear(), m = OGGI.getMonth(), mt = meseTot(y,m);
+  const pagato = mt.voci.filter(v => v.d < OGGI && (v.s.auto || pd(v.s.prox) > v.d)).reduce((a,v)=>a+v.s.imp,0);
+  const annuo = attive().reduce((a,s)=>a+costoAnnuo(s),0);
+  const sc = scadute(), urg = prossime(D.imp.preavviso), pross = prossime(30).slice(0,8);
+  return `${sc.map(u=>`<div class="alert red">⚠️<div class="t"><b>${esc(u.s.nome)}</b> ${quando(u.d)} · ${eur(u.s.imp)}</div><button class="mini" onclick="segnaPagato(${u.s.id})">Pagata</button></div>`).join("")}
+  ${urg.map(u=>`<div class="alert">⏰<div class="t"><b>${esc(u.s.nome)}</b> scade ${quando(u.d)} · ${eur(u.s.imp)}</div></div>`).join("")}
+  <div class="card"><div class="mute">Spese fisse di ${MESIL[m]} ${y}</div>
+  <div class="big">${eur(mt.tot)}</div>
+  <div class="track"><div style="width:${mt.tot ? pagato/mt.tot*100 : 0}%;background:var(--brand)"></div></div>
+  <div class="mute" style="margin-top:4px">${eur(pagato)} già pagati · ${eur(Math.max(0,mt.tot-pagato))} ancora da pagare</div>
+  <div class="kpis"><div class="kpi"><span class="mute">Media al mese</span><b>${eur(annuo/12)}</b></div>
+  <div class="kpi"><span class="mute">Costo in un anno</span><b>${eur(annuo)}</b></div></div></div>
+  <div class="card"><h2>Prossime scadenze (30 giorni)</h2>${pross.length ? pross.map(p=>riga(p.s,p.d)).join("") : `<p class="mute">Nessuna scadenza nei prossimi 30 giorni 🎉</p>`}</div>
+  <button class="btn ghost" onclick="apriCSV()">🔍 Rileva abbonamenti dall'estratto conto</button>`;
+},
+scad(){
+  if(!attive().length) return vuoto();
+  const l = [...scadute(), ...prossime(120)];
+  let h = "", chiaveM = "";
+  l.forEach(p => {
+    const k = giorni(p.d) < 0 ? "scadute" : p.d.getFullYear()+"-"+p.d.getMonth();
+    if(k !== chiaveM){
+      chiaveM = k;
+      const grp = l.filter(x => (giorni(x.d)<0 ? "scadute" : x.d.getFullYear()+"-"+x.d.getMonth()) === k);
+      const t = grp.reduce((a,x)=>a+x.s.imp,0);
+      h += `${h?"</div>":""}<div class="month-h row"><span>${k==="scadute" ? "⚠️ Da pagare (scadute)" : MESIL[p.d.getMonth()]+" "+p.d.getFullYear()}</span><span>${eur(t)}</span></div><div class="card">`;
+    }
+    h += riga(p.s, p.d, `<div class="mute">📅 ${p.d.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"})}</div>`);
+  });
+  const tutte = attive().slice().sort((a,b)=>costoAnnuo(b)-costoAnnuo(a));
+  return h + (h?"</div>":"") + `<div class="month-h">Tutte le spese attive (${tutte.length})</div><div class="card">${tutte.map(s=>riga(s,null,`<div class="mute">${eur(costoAnnuo(s))} all'anno</div>`)).join("")}</div>`;
+},
+add(){
+  const s = edit || {nome:"", imp:"", cat:"abb", freq:1, prox:ymd(OGGI), auto:true, inizio:OGGI.getFullYear()+"-01-01", note:""};
+  if(emojiSel === null) emojiSel = s.ico || "";
+  return `<div class="card"><h2>${edit ? "Modifica spesa" : "Nuova spesa ricorrente"}</h2>
+  <label>Nome</label><input id="fNome" value="${esc(s.nome)}" placeholder="es. Netflix, Bolletta luce, Bollo auto">
+  <label>Importo (€)</label><input id="fImp" type="number" inputmode="decimal" step="0.01" min="0" value="${s.imp}" placeholder="0,00">
+  <label>Categoria</label><select id="fCat" onchange="if(!emojiSel)ridisegnaEmoji()">${Object.entries(CAT).map(([k,c])=>`<option value="${k}" ${k===s.cat?"selected":""}>${c.i} ${c.n}</option>`).join("")}</select>
+  <label>Ogni quanto si paga</label><select id="fFreq">${Object.entries(FREQ).map(([k,f])=>`<option value="${k}" ${+k===s.freq?"selected":""}>${f}</option>`).join("")}</select>
+  <label>Prossima scadenza</label><input id="fData" type="date" value="${s.prox}">
+  <label>Conta nel resoconto a partire dal</label><input id="fInizio" type="date" value="${s.inizio||s.prox}">
+  <label class="chk"><input type="checkbox" id="fAuto" ${s.auto?"checked":""}> Addebito automatico (si paga da solo)</label>
+  <div class="mute" style="margin:4px 0 0 28px">Se togli la spunta, alla scadenza ti chiederò di segnarla come pagata.</div>
+  <label>Icona</label><div class="emojis" id="emojis"></div>
+  <label>Note (facoltative)</label><input id="fNote" value="${esc(s.note||"")}" placeholder="es. codice cliente, targa, IBAN fornitore">
+  <button class="btn" onclick="salvaForm()">${edit ? "Salva modifiche" : "Salva spesa"}</button>
+  ${edit ? `<button class="btn ghost" onclick="edit=null;emojiSel=null;vai('home')">Annulla</button>` : ""}</div>
+  ${edit ? "" : `<div class="card mute">💡 Hai l'estratto conto della banca? Caricalo in PDF o CSV: Caccia Spese trova da solo le spese che si ripetono.<button class="btn ghost" onclick="apriCSV()">🔍 Importa estratto conto (PDF o CSV)</button></div>`}`;
+},
+report(){
+  if(!D.spese.length) return vuoto();
+  const mesi = Array.from({length:12}, (_,i) => meseTot(annoSel,i,passaFiltri));
+  const tot = mesi.reduce((a,m)=>a+m.tot,0), max = Math.max(1, ...mesi.map(m=>m.tot));
+  const catT = {}; mesi.forEach(m => Object.entries(m.cat).forEach(([k,v]) => catT[k] = (catT[k]||0) + v));
+  const sel = meseSel !== null ? mesi[meseSel] : null;
+  const anni = [OGGI.getFullYear()-1, OGGI.getFullYear(), OGGI.getFullYear()+1];
+  const imax = mesi.findIndex(m => m.tot === max);
+  const attivo = filtri.cat.length || filtri.freq.length;
+  return `<div class="card">${pannelloFiltri()}</div>
+  ${riepilogoFiltro()}
+  <div class="seg">${anni.map(y=>`<button class="${y===annoSel?"on":""}" onclick="annoSel=${y};meseSel=null;go()">${y}</button>`).join("")}</div>
+  <div class="card"><div class="mute">${attivo ? `Totale ${annoSel} · ${esc(descriviFiltro())}` : `Totale spese fisse ${annoSel}`}</div><div class="big">${eur(tot)}</div>
+  <div class="mute">Media ${eur(tot/12)} al mese${tot ? ` · mese più caro: ${MESIL[imax]}` : ""}</div>
+  <div class="chart">${mesi.map((m,i)=>`<div class="bar ${meseSel===i?"sel":""} ${annoSel===OGGI.getFullYear()&&i===OGGI.getMonth()?"now":""}" onclick="meseSel=${meseSel===i?"null":i};go()"><div class="stack" style="height:${m.tot/max*100}%">${Object.keys(CAT).map(k=>m.cat[k]?`<div style="height:${m.cat[k]/m.tot*100}%;background:${CAT[k].c}"></div>`:"").join("")}</div><small>${MESI[i]}</small></div>`).join("")}</div>
+  <div class="legend">${Object.entries(CAT).filter(([k])=>catT[k]).map(([k,c])=>`<span><i style="background:${c.c}"></i>${c.n}</span>`).join("")}</div>
+  <div class="mute" style="margin-top:6px">👆 Tocca un mese per vedere il dettaglio. I mesi futuri sono una previsione.</div></div>
+  ${sel ? `<div class="card"><div class="row"><h2>${MESIL[meseSel]} ${annoSel}</h2><b>${eur(sel.tot)}</b></div>${sel.voci.length ? sel.voci.map(v=>riga(v.s,null,`<div class="mute">📅 ${v.d.getDate()} ${MESIL[meseSel]}</div>`)).join("") : `<p class="mute">Nessuna spesa in questo mese.</p>`}</div>` : ""}
+  ${tot ? `<div class="card"><h2>Per categoria</h2>${Object.entries(catT).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="catrow"><div class="row" style="font-size:13px"><span>${CAT[k].i} ${CAT[k].n}</span><b>${eur(v)} <span class="mute">(${Math.round(v/tot*100)}%)</span></b></div><div class="track"><div style="width:${v/tot*100}%;background:${CAT[k].c}"></div></div></div>`).join("")}</div>` : ""}`;
+},
+avvisi(){
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const supportate = "Notification" in window && "PushManager" in window && "serviceWorker" in navigator;
+  const perm = supportate ? Notification.permission : "no";
+  const statoPush = pushAttivo ? "attive su questo dispositivo ✅"
+    : !supportate ? (iphone && !standalone ? "su iPhone prima aggiungi l'app alla schermata Home e aprila da lì" : "non supportate da questo browser")
+    : perm === "denied" ? "bloccate: riattivale dalle impostazioni del telefono" : "non attive su questo dispositivo";
+  const prossimoMese = new Date(OGGI.getFullYear(), OGGI.getMonth()+1, 1);
+  const pm = meseTot(prossimoMese.getFullYear(), prossimoMese.getMonth());
+  const piuCara = pm.voci.slice().sort((a,b)=>b.s.imp-a.s.imp)[0];
+  return `<div class="card"><h2>🔔 Avvisi</h2>
+  <label>Avvisami prima di ogni scadenza</label>
+  <select onchange="D.imp.preavviso=+this.value;salvaD();go()">${[1,2,3,5,7,14,30].map(g=>`<option ${g===D.imp.preavviso?"selected":""} value="${g}">${g} ${g===1?"giorno":"giorni"} prima</option>`).join("")}</select>
+  <div class="toggle"><span>Notifiche push<br><span class="mute">${statoPush}</span></span>
+  ${pushAttivo ? `<button class="mini grey" onclick="provaNotifica()">Prova</button>` : supportate && perm !== "denied" ? `<button class="mini" onclick="attivaNotifiche()">Attiva</button>` : ""}</div>
+  <p class="mute" style="margin-top:8px;line-height:1.45">Il mini PC controlla le scadenze ogni giorno dalle 9 e ti avvisa <b>anche ad app chiusa</b>: ${D.imp.preavviso} ${D.imp.preavviso===1?"giorno":"giorni"} prima, il giorno stesso, se una spesa da pagare a mano è scaduta, e il 1° del mese con il riepilogo.</p>
+  ${pushAttivo ? `<button class="btn ghost" onclick="disattivaNotifiche()">Disattiva notifiche su questo dispositivo</button>` : ""}
+  <h2 style="margin-top:14px">📆 Calendario (facoltativo)</h2>
+  <p class="mute" style="line-height:1.45">Vuoi le scadenze anche nel calendario del telefono? Ogni evento ha un promemoria. Se modifichi le spese, ripeti l'esportazione: gli eventi si aggiornano senza doppioni.</p>
+  <button class="btn ghost" onclick="esportaCalendario()">📆 Aggiungi le scadenze al calendario</button></div>
+  ${pm.voci.length ? `<div class="card"><h2>📬 Riepilogo di ${MESIL[prossimoMese.getMonth()]}</h2><div class="mute" style="font-size:13px;line-height:1.5">Ti aspettano <b>${pm.voci.length} pagamenti</b> per <b>${eur(pm.tot)}</b>. Il più grosso: <b>${esc(piuCara.s.nome)}</b> (${eur(piuCara.s.imp)}) il ${piuCara.d.getDate()} ${MESIL[piuCara.d.getMonth()].toLowerCase()}.</div></div>` : ""}
+  ${standalone ? "" : `<div class="card"><h2>📲 Installa sul telefono</h2><div class="mute" style="font-size:13px;line-height:1.5"><b>iPhone (Safari):</b> tocca Condividi ⬆️ → “Aggiungi a schermata Home”.<br><b>Android (Chrome):</b> menu ⋮ → “Installa app” o “Aggiungi a schermata Home”.</div>${installEvt?`<button class="btn" onclick="installa()">Installa ora</button>`:""}</div>`}
+  <div class="card"><h2>👤 Account</h2><div class="row"><span style="font-size:14px">Accesso come <b>${esc(UTENTE||"")}</b></span><button class="mini grey" onclick="esci()">Esci</button></div></div>
+  <div class="card"><h2>💾 I tuoi dati</h2><p class="mute" style="line-height:1.45">Le spese sono salvate sul tuo mini PC: le vedi uguali da ogni dispositivo dove accedi. Puoi comunque scaricare una copia di backup.</p>
+  <button class="btn ghost" onclick="esportaBackup()">⬇️ Scarica backup</button>
+  <button class="btn ghost" onclick="document.getElementById('fileBackup').click()">⬆️ Ripristina da backup</button>
+  <button class="btn ghost" onclick="apriCSV()">🔍 Importa estratto conto (PDF o CSV)</button>
+  ${D.spese.length ? "" : `<button class="btn ghost" onclick="caricaEsempio()">👀 Carica dati di esempio</button>`}
+  <button class="btn danger" onclick="cancellaTutto()">🗑️ Cancella tutti i dati</button></div>
+  <p class="mute" style="text-align:center;margin:6px 0 20px">Caccia Spese · versione 1.7</p>`;
+}};
+
+function go(){
+  if(!pronto) return;
+  OGGI = oggi();
+  document.getElementById("main").innerHTML = V[tab]();
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
+  const n = attive().length;
+  document.getElementById("sub").textContent = n ? `${n} spese fisse · oggi ${dataLunga(OGGI)}` : "Il cacciatore delle tue spese fisse";
+  if(tab === "add") ridisegnaEmoji();
+}
+function vai(t){ if(t !== "add"){ edit = null; emojiSel = null; } tab = t; meseSel = null; go(); document.getElementById("main").scrollTop = 0; }
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => { if(b.dataset.t==="add"){ edit=null; emojiSel=null; } vai(b.dataset.t); });
+
+function ridisegnaEmoji(){
+  const el = document.getElementById("emojis"); if(!el) return;
+  const def = CAT[document.getElementById("fCat").value].i, cur = emojiSel || def;
+  el.innerHTML = EMOJI.map(e => `<span class="${e===cur?"on":""}" onclick="emojiSel='${e}';ridisegnaEmoji()">${e}</span>`).join("");
+}
+
+function apri(h){ document.getElementById("sheet").innerHTML = h; document.getElementById("modal").classList.add("show"); }
+function chiudi(){ document.getElementById("modal").classList.remove("show"); }
+document.getElementById("modal").onclick = e => { if(e.target.id === "modal") chiudi(); };
+let toastT;
+function toast(i,t){ const el = document.getElementById("toast"); el.innerHTML = `<span style="font-size:20px">${i}</span><div>${t}</div>`; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(()=>el.classList.remove("show"), 2800); }
+
+/* ================== AZIONI ================== */
+function salvaForm(){
+  const nome = document.getElementById("fNome").value.trim();
+  const imp = parseFloat(String(document.getElementById("fImp").value).replace(",", "."));
+  const prox = document.getElementById("fData").value;
+  if(!nome){ toast("⚠️","Scrivi il nome della spesa"); return; }
+  if(!(imp > 0)){ toast("⚠️","Inserisci un importo valido"); return; }
+  if(!prox){ toast("⚠️","Scegli la data della prossima scadenza"); return; }
+  const cat = document.getElementById("fCat").value;
+  const dati = {nome, imp:Math.round(imp*100)/100, cat, freq:+document.getElementById("fFreq").value, prox,
+    giorno:pd(prox).getDate(), inizio:document.getElementById("fInizio").value || prox,
+    auto:document.getElementById("fAuto").checked, ico:emojiSel || CAT[cat].i, note:document.getElementById("fNote").value.trim()};
+  if(pd(dati.inizio) > pd(prox)) dati.inizio = prox;
+  if(edit){ Object.assign(trova(edit.id), dati); toast("✅", `${esc(nome)} aggiornato`); }
+  else { D.spese.push(Object.assign({id:nuovoId()}, dati)); toast("✅", `${esc(nome)} aggiunto`); }
+  edit = null; emojiSel = null; salvaD(); aggiornaScadenze(); vai("home");
+}
+
+function dettaglio(id){
+  const s = trova(id), c = CAT[s.cat] || CAT.altro;
+  const n = s.fine ? [] : occ(s, OGGI, addM(OGGI, 24, OGGI.getDate())).slice(0,4);
+  const st = D.pagamenti.filter(p => p.sid === id).slice(-5).reverse();
+  apri(`<div class="row"><div class="ico" style="background:${c.c}22">${s.ico||c.i}</div><div style="flex:1;min-width:0"><h2 style="margin:0">${esc(s.nome)}</h2><span class="mute">${c.n} · ${FREQ[s.freq]}${s.auto?" · 🔁 automatico":""}</span></div><b>${eur(s.imp)}</b></div>
+  ${s.fine ? `<p class="badge b-grey" style="margin-top:10px">Disdetta dal ${dataLunga(pd(s.fine))}</p>` : ""}
+  <div class="kpis"><div class="kpi"><span class="mute">Costo all'anno</span><b>${eur(costoAnnuo(s))}</b></div><div class="kpi"><span class="mute">Prossima</span><b>${s.fine?"–":dataBreve(pd(s.prox))}</b></div></div>
+  ${s.note ? `<p class="mute" style="margin-top:10px">📝 ${esc(s.note)}</p>` : ""}
+  ${n.length ? `<h2 style="margin-top:14px">Prossimi pagamenti</h2>${n.map(d=>`<div class="toggle"><span>${dataLunga(d)}</span><b>${eur(s.imp)}</b></div>`).join("")}` : ""}
+  ${st.length ? `<h2 style="margin-top:14px">Ultimi pagati</h2>${st.map(p=>`<div class="toggle"><span>${dataLunga(pd(p.scad))}${p.auto?' <span class="mute">auto</span>':""}</span><b>${eur(p.imp)}</b></div>`).join("")}` : ""}
+  ${s.fine ? `<button class="btn" onclick="riattiva(${id})">Riattiva</button>` : `
+  ${!s.auto ? `<button class="btn" onclick="segnaPagato(${id})">✔ Segna come pagata</button>` : ""}
+  <button class="btn ghost" onclick="modifica(${id})">✏️ Modifica</button>
+  <button class="btn ghost" onclick="disdici(${id})">✋ Ho disdetto (tieni nello storico)</button>`}
+  <button class="btn danger" onclick="elimina(${id})">🗑️ Elimina</button>`);
+}
+function segnaPagato(id){
+  const s = trova(id);
+  D.pagamenti.push({sid:id, nome:s.nome, imp:s.imp, scad:s.prox, data:ymd(OGGI)});
+  s.prox = ymd(addM(pd(s.prox), s.freq, s.giorno));
+  salvaD(); chiudi(); go(); toast("✅", `${esc(s.nome)} pagata. Prossima: ${dataBreve(pd(s.prox))}`);
+}
+function modifica(id){ edit = Object.assign({}, trova(id)); emojiSel = edit.ico || null; chiudi(); tab = "add"; go(); }
+function disdici(id){ const s = trova(id); s.fine = ymd(OGGI); salvaD(); chiudi(); go(); toast("✋", `${esc(s.nome)} disdetta: resta nello storico`); }
+function riattiva(id){ const s = trova(id); delete s.fine; aggiornaScadenze(); salvaD(); chiudi(); go(); toast("✅", `${esc(s.nome)} riattivata`); }
+function elimina(id){
+  const s = trova(id);
+  if(!confirm(`Eliminare “${s.nome}” e il suo storico? Non si può annullare.`)) return;
+  D.spese = D.spese.filter(x => x.id !== id); D.pagamenti = D.pagamenti.filter(p => p.sid !== id);
+  salvaD(); chiudi(); go(); toast("🗑️", `${esc(s.nome)} eliminata`);
+}
+
+/* ================== CALENDARIO (.ics) ================== */
+function scarica(nome, testo, tipo){
+  const b = new Blob([testo], {type:tipo}), a = document.createElement("a");
+  a.href = URL.createObjectURL(b); a.download = nome; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+const icsTxt = s => String(s).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n");
+function esportaCalendario(){
+  const l = attive(); if(!l.length){ toast("⚠️","Non ci sono spese da esportare"); return; }
+  const n = D.imp.preavviso, now = new Date(), st = now.toISOString().replace(/[-:]/g,"").split(".")[0]+"Z";
+  const L = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Caccia Spese//IT","CALSCALE:GREGORIAN","METHOD:PUBLISH","X-WR-CALNAME:Caccia Spese"];
+  l.forEach(s => {
+    const p = pd(s.prox), e = new Date(p); e.setDate(e.getDate()+1);
+    const rr = "RRULE:FREQ=MONTHLY;INTERVAL=" + s.freq + (s.giorno > 28 ? ";BYMONTHDAY=-1" : "");
+    const tit = icsTxt(`💶 ${s.nome} – ${eur(s.imp)}`);
+    L.push("BEGIN:VEVENT", `UID:cacciaspese-${s.id}`, `DTSTAMP:${st}`, `DTSTART;VALUE=DATE:${ymd(p).replace(/-/g,"")}`, `DTEND;VALUE=DATE:${ymd(e).replace(/-/g,"")}`,
+      rr, `SUMMARY:${tit}`, `DESCRIPTION:${icsTxt(`${FREQ[s.freq]} · ${(CAT[s.cat]||CAT.altro).n}${s.auto?" · addebito automatico":""}${s.note?"\n"+s.note:""}`)}`, "TRANSP:TRANSPARENT",
+      "BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${tit}`, `TRIGGER:-P${n-1 > 0 ? (n-1)+"D" : ""}T15H`,"END:VALARM",
+      "BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${tit}`,"TRIGGER:PT9H","END:VALARM","END:VEVENT");
+  });
+  L.push("END:VCALENDAR");
+  scarica("caccia-spese-scadenze.ics", L.join("\r\n"), "text/calendar");
+  toast("📆","File calendario creato: aprilo per aggiungere le scadenze");
+}
+
+/* ================== BACKUP ================== */
+function esportaBackup(){ scarica(`caccia-spese-backup-${ymd(OGGI)}.json`, JSON.stringify(D, null, 1), "application/json"); toast("⬇️","Backup scaricato"); }
+document.getElementById("fileBackup").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if(!f) return;
+  try{
+    const d = JSON.parse(await f.text());
+    if(!Array.isArray(d.spese)) throw 0;
+    if(!confirm(`Ripristinare ${d.spese.length} spese dal backup? I dati attuali verranno sostituiti.`)) return;
+    D = normalizza(d); salvaD(); aggiornaScadenze(); vai("home"); toast("✅","Backup ripristinato");
+  }catch(err){ toast("⚠️","Questo file non è un backup di Caccia Spese"); }
+};
+function cancellaTutto(){
+  if(!confirm("Cancellare TUTTE le spese e lo storico dal server (su tutti i dispositivi)? Non si può annullare.")) return;
+  D = normalizza({}); salvaD(); vai("home"); toast("🗑️","Dati cancellati");
+}
+function caricaEsempio(){
+  const y = OGGI.getFullYear(), m = OGGI.getMonth(), giornoM = g => ymd(addM(new Date(y,m,1), OGGI.getDate() > g ? 1 : 0, g));
+  const es = [["Netflix","abb",13.99,1,15,"🎬"],["Spotify","abb",11.99,1,22,"🎵"],["Bolletta luce","casa",78,2,18,"💡"],["Bolletta gas","casa",95,2,12,"🔥"],
+    ["Internet fibra","casa",27.9,1,10,"🌐"],["Telefono","casa",9.99,1,20,"📱"],["Palestra","pers",39,1,1,"🏋️"]];
+  es.forEach(([nome,cat,imp,freq,g,ico]) => { const prox = giornoM(g); D.spese.push({id:nuovoId(),nome:nome+" (esempio)",cat,imp,freq,prox,giorno:g,inizio:y+"-01-01",auto:true,ico,note:"Dato di esempio: eliminalo quando vuoi"}); });
+  [["Bollo auto","auto",236,12,2,"🧾"],["Assicurazione auto","auto",480,12,4,"🛡️"],["Amazon Prime","abb",49.9,12,5,"📦"]].forEach(([nome,cat,imp,freq,mm,ico]) => {
+    const p = addM(new Date(y,m,1), mm, 20); D.spese.push({id:nuovoId(),nome:nome+" (esempio)",cat,imp,freq,prox:ymd(p),giorno:20,inizio:y+"-01-01",auto:false,ico,note:"Dato di esempio: eliminalo quando vuoi"}); });
+  salvaD(); vai("home"); toast("👀","Dati di esempio caricati");
+}
+
+/* ================== ESTRATTO CONTO CSV ================== */
+function apriCSV(){
+  apri(`<h2>🔍 Rileva spese dall'estratto conto</h2>
+  <p class="mute" style="line-height:1.5">1. Dall'app o dal sito della tua banca scarica i movimenti degli <b>ultimi 6–12 mesi</b> in <b>PDF</b> (l'estratto conto) oppure in <b>CSV</b> (“Esporta movimenti”). Puoi scegliere anche più PDF insieme, uno per mese.<br>
+  2. Caricalo qui: Caccia Spese cerca i pagamenti che si ripetono (abbonamenti, bollette, assicurazioni…) e te li propone.<br>
+  🔒 Il CSV viene letto sul telefono; il PDF lo legge il tuo mini PC, senza salvarlo. Al server arrivano solo le spese che confermi.</p>
+  <button class="btn" onclick="document.getElementById('fileCSV').click()">📂 Scegli PDF o CSV</button>
+  <button class="btn ghost" onclick="chiudi()">Chiudi</button>`);
+}
+let filePdfInAttesa = [];
+document.getElementById("fileCSV").onchange = async e => {
+  const files = [...e.target.files]; e.target.value = ""; if(!files.length) return;
+  const pdf = files.filter(f => /\.pdf$/i.test(f.name) || f.type === "application/pdf");
+  const csv = files.filter(f => !pdf.includes(f));
+  if(pdf.length){ leggiPdf(pdf, csv); return; }
+  let righe = null;
+  for(const f of csv) righe = unisciRighe(righe, parseCSV(await testoFile(f)));
+  analizzaRighe(righe);
+};
+async function testoFile(f){
+  const buf = await f.arrayBuffer();
+  try{ return new TextDecoder("utf-8",{fatal:true}).decode(buf); }catch(err){ return new TextDecoder("windows-1252").decode(buf); }
+}
+/* Più file dello stesso tipo: si tiene l'intestazione del primo e si aggiungono i movimenti degli altri */
+function unisciRighe(a, b){ if(!a) return b; const i = b.findIndex(r => r.some(x => /^data/i.test(x))); return a.concat(i >= 0 ? b.slice(i+1) : b); }
+async function leggiPdf(pdf, csv, password, prec){
+  apri(`<h2>⏳ Leggo ${pdf.length === 1 ? "il PDF" : pdf.length + " PDF"}…</h2><p class="mute">Il mini PC sta estraendo i movimenti. Ci vogliono pochi secondi.</p>`);
+  const righe = prec ? prec.righe : [["Data","Descrizione","Importo"]];
+  let pagine = prec ? prec.pagine : 0;
+  for(let i = 0; i < pdf.length; i++){
+    const f = pdf[i];
+    try{
+      const r = await fetch("api/estratto/pdf", {method:"POST", credentials:"same-origin", body:f,
+        headers:Object.assign({"Content-Type":"application/pdf"}, password ? {"X-Pdf-Password":encodeURIComponent(password)} : {})});
+      let j = {}; try{ j = await r.json(); }catch(err){}
+      if(r.status === 401){ mostraLogin(); chiudi(); return; }
+      if(j.password){ chiediPasswordPdf(pdf.slice(i), csv, j.error, {righe, pagine}); return; }
+      if(!r.ok) throw new Error(j.error || "Errore " + r.status);
+      pagine += j.pagine;
+      j.movimenti.forEach(m => righe.push([m.data, m.desc, String(m.importo)]));
+    }catch(err){
+      apri(`<h2>😕 ${esc(f.name)}</h2><p class="mute" style="line-height:1.5">${esc(err.message === "Failed to fetch" ? "Server non raggiungibile" : err.message)}</p><button class="btn ghost" onclick="chiudi()">Chiudi</button>`);
+      return;
+    }
+  }
+  for(const f of csv) righe.push(...(parseCSV(await testoFile(f)).filter(r => parseData(r[0]))));
+  analizzaRighe(righe, `Ho letto ${pagine} ${pagine === 1 ? "pagina" : "pagine"} di PDF. `);
+}
+let pdfSospeso = null;
+function chiediPasswordPdf(pdf, csv, msg, giaLette){
+  pdfSospeso = {pdf, csv, giaLette};
+  apri(`<h2>🔒 PDF protetto</h2><p class="mute" style="line-height:1.5">${esc(msg)}. Molte banche usano il tuo <b>codice fiscale</b> o la data di nascita come password: la trovi scritta nell'email o nell'app della banca. Non viene salvata.</p>
+  <form onsubmit="riprovaPdf();return false"><label>Password del PDF</label><input id="pdfPass" type="password" autocomplete="off" autocapitalize="characters" required>
+  <button class="btn" type="submit">Apri PDF</button></form><button class="btn ghost" onclick="chiudi()">Annulla</button>`);
+  setTimeout(() => { const el = document.getElementById("pdfPass"); if(el) el.focus(); }, 100);
+}
+function riprovaPdf(){ const p = document.getElementById("pdfPass").value; if(pdfSospeso) leggiPdf(pdfSospeso.pdf, pdfSospeso.csv, p, pdfSospeso.giaLette); }
+function parseCSV(t){
+  t = t.replace(/^\uFEFF/, "");
+  const first = t.split(/\r?\n/).slice(0,30).sort((a,b)=>b.length-a.length)[0] || "";
+  const sep = [";",",","\t"].map(s => [s, first.split(s).length]).sort((a,b) => b[1]-a[1])[0][0];
+  const rows = []; let row = [], cell = "", q = false;
+  for(let i=0;i<t.length;i++){
+    const c = t[i];
+    if(q){ if(c === '"'){ if(t[i+1] === '"'){ cell += '"'; i++; } else q = false; } else cell += c; }
+    else if(c === '"') q = true;
+    else if(c === sep){ row.push(cell.trim()); cell = ""; }
+    else if(c === "\n" || c === "\r"){ if(c === "\r" && t[i+1] === "\n") i++; row.push(cell.trim()); rows.push(row); row = []; cell = ""; }
+    else cell += c;
+  }
+  if(cell || row.length){ row.push(cell.trim()); rows.push(row); }
+  return rows.filter(r => r.some(x => x));
+}
+function parseData(s){
+  const m = String(s).match(/(\d{1,4})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/); if(!m) return null;
+  let y, mo, d;
+  if(m[1].length === 4){ y = +m[1]; mo = +m[2]; d = +m[3]; } else { d = +m[1]; mo = +m[2]; y = +m[3]; if(y < 100) y += 2000; }
+  if(mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  return new Date(y, mo-1, d);
+}
+function parseNum(s){
+  s = String(s).replace(/€|eur/gi,"").replace(/\s/g,""); if(!s) return NaN;
+  let neg = /^-|-$|^\(.*\)$/.test(s); s = s.replace(/[-+()]/g,"");
+  if(s.includes(",") && s.includes(".")) s = s.lastIndexOf(",") > s.lastIndexOf(".") ? s.replace(/\./g,"").replace(",",".") : s.replace(/,/g,"");
+  else if(s.includes(",")) s = s.replace(/\./g,"").replace(",",".");
+  else if(/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g,"");
+  const v = parseFloat(s); return isNaN(v) ? NaN : (neg ? -v : v);
+}
+const STOP = new Set("pagamento pagam pag pos carta carte di credito debito addebito addebiti add sdd sepa core diretto diretta rid bonifico bonif a favore fav del della delle dei degli per n nr num op oper operazione presso il la lo le e ed in da su con mastercard visa maestro contactless contact less app online web www com it eu net srl spa s p a ltd inc sa bill fattura fatt rata ricorrente ordine rif ref cod codice cliente mandato id ore data valuta disposizione vs ns pagobancomat bancomat ab bv gmbh llc limited".split(" "));
+function chiave(desc){
+  const w = String(desc).toLowerCase().replace(/(apple|google|samsung) pay/g," ").replace(/\.(com|it|eu|net)\b/g," ").replace(/[^a-zà-ú ]/g," ").split(/\s+/).filter(x => x.length > 1 && !STOP.has(x));
+  if(w.length && MARCHI.test(w[0])) return w[0];
+  return w.slice(0,2).join(" ");
+}
+/* Marchi riconoscibili da una sola parola: si ignora quello che segue (città, codici, mandato…) */
+const MARCHI = /^(netflix|spotify|disney|dazn|fastweb|iliad|vodafone|windtre|tim|enel|hera|a2a|iren|acea|edison|sorgenia|engie|illumia|telepass|paramount|audible|deezer|crunchyroll|timvision|infinity|sky|chatgpt|openai|adobe|dropbox|playstation|xbox|nintendo|icloud|youtube|kena|unipolsai|genertel|verti|prima|mcfit)$/;
+function indovinaCat(k){
+  if(/netflix|spotify|disney|prime|amazon|icloud|apple|google|youtube|dazn|sky|now tv|paramount|audible|kindle|playstation|xbox|nintendo|chatgpt|openai|adobe|microsoft|dropbox|infinity|timvision|discovery|crunchyroll|deezer/.test(k)) return "abb";
+  if(/enel|\beni\b|plenitude|hera|a2a|iren|acea|edison|sorgenia|engie|illumia|\bluce\b|\bgas\b|acqua|\btim\b|telecom|vodafone|windtre|\bwind\b|\btre\b|iliad|fastweb|\bvery\b|ho mobile|kena|fibra|condomin|affitto|mutuo|\btari\b|abbanoa|publiacqua/.test(k)) return "casa";
+  if(/assicur|unipol|generali|allianz|\baxa\b|prima assic|genertel|linear|\bverti\b|bollo|\baci\b|telepass|\bq8\b|\besso\b|\bip\b|tamoil|autostrad|parcheggi/.test(k)) return "auto";
+  if(/palestra|gym|fitness|virgin|mcfit|farmacia|medic|dentist|scuola|universit/.test(k)) return "pers";
+  return "altro";
+}
+function frequenza(gg){
+  if(gg>=25&&gg<=35) return 1; if(gg>=54&&gg<=68) return 2; if(gg>=82&&gg<=98) return 3;
+  if(gg>=112&&gg<=130) return 4; if(gg>=170&&gg<=195) return 6; if(gg>=350&&gg<=380) return 12; return 0;
+}
+function analizzaCSV(t){ analizzaRighe(parseCSV(t)); }
+function analizzaRighe(rows, premessa){
+  rows = rows || [];
+  let h = -1, cData = -1, cDesc = -1, cImp = -1, cDare = -1;
+  for(let i=0;i<Math.min(rows.length,40);i++){
+    const r = rows[i].map(x => x.toLowerCase());
+    const d = r.findIndex(x => /^data|date|^giorno/.test(x));
+    const im = r.findIndex(x => /importo|amount|ammontare/.test(x));
+    const da = r.findIndex(x => /^dare$|uscit|addebit|^debit/.test(x));
+    if(d >= 0 && (im >= 0 || da >= 0)){
+      h = i; cData = d; cImp = im; cDare = da;
+      cDesc = r.findIndex((x,j) => j !== d && /descri|causale|dettagl|beneficiar|esercente|controparte|operazione|movimento|merchant|payee/.test(x));
+      if(cDesc < 0) cDesc = r.findIndex((x,j) => j !== d && j !== im && j !== da && !/data|valuta|saldo|avere|divisa/.test(x));
+      break;
+    }
+  }
+  if(h < 0 || cDesc < 0){ apri(`<h2>😕 Non riesco a leggere il file</h2><p class="mute" style="line-height:1.5">Non ho trovato le colonne della data, della descrizione e dell'importo. Controlla che sia il file CSV dei movimenti (non un PDF) e riprova. Se il file viene da Excel, aprilo e salvalo come “CSV (delimitato da separatore)”.</p><button class="btn ghost" onclick="chiudi()">Chiudi</button>`); return; }
+  const mov = [];
+  rows.slice(h+1).forEach(r => {
+    const d = parseData(r[cData]); if(!d) return;
+    let v;
+    if(cDare >= 0 && r[cDare] && !isNaN(parseNum(r[cDare])) && parseNum(r[cDare]) !== 0) v = Math.abs(parseNum(r[cDare]));
+    else if(cImp >= 0){ const x = parseNum(r[cImp]); if(isNaN(x) || x >= 0) return; v = -x; }
+    else return;
+    const k = chiave(r[cDesc]); if(!k) return;
+    mov.push({d, v, k, desc:r[cDesc]});
+  });
+  if(!mov.length){ toast("⚠️","Nessun pagamento in uscita trovato nel file"); return; }
+  const ultima = new Date(Math.max(...mov.map(m => m.d)));
+  const gruppi = {}; mov.forEach(m => (gruppi[m.k] = gruppi[m.k] || []).push(m));
+  const gia = attive().map(s => s.nome.toLowerCase());
+  trovati = [];
+  Object.entries(gruppi).forEach(([k, l]) => {
+    l.sort((a,b) => a.d-b.d);
+    const vis = []; l.forEach(m => { if(!vis.length || (m.d - vis[vis.length-1].d) > 10*864e5) vis.push(m); else vis[vis.length-1] = m; });
+    if(vis.length < 2) return;
+    const int = []; for(let i=1;i<vis.length;i++) int.push(Math.round((vis[i].d - vis[i-1].d)/864e5));
+    int.sort((a,b)=>a-b); const med = int[Math.floor(int.length/2)], freq = frequenza(med);
+    if(!freq || (freq === 1 && vis.length < 3)) return;
+    const okInt = int.filter(x => frequenza(x) === freq || frequenza(x/2) === freq).length / int.length;
+    if(okInt < .6) return;
+    const imps = vis.map(m => m.v), min = Math.min(...imps), max = Math.max(...imps);
+    if(max / min > (freq === 1 ? 1.35 : 1.8)) return;
+    const last = vis[vis.length-1];
+    if((ultima - last.d)/864e5 > freq*31*1.5 + 5) return;
+    if(gia.some(n => n.includes(k) || k.split(" ").some(w => w.length > 3 && n.includes(w)))) return;
+    const ult3 = imps.slice(-3), imp = Math.round(ult3.reduce((a,b)=>a+b,0)/ult3.length*100)/100;
+    let p = addM(last.d, freq, last.d.getDate()); while(p < OGGI) p = addM(p, freq, last.d.getDate());
+    const cat = indovinaCat(k + " " + last.desc.toLowerCase());
+    trovati.push({nome:k.replace(/\b\w/g, c => c.toUpperCase()), imp, freq, cat, ico:CAT[cat].i, prox:ymd(p), giorno:last.d.getDate(), inizio:ymd(vis[0].d), n:vis.length, variabile:max/min > 1.08, auto:true});
+  });
+  trovati.sort((a,b) => costoAnnuo(b) - costoAnnuo(a));
+  mostraTrovati(mov.length, premessa);
+}
+function mostraTrovati(nMov, premessa){
+  apri(`<h2>🔍 Risultato</h2><p class="mute">${premessa || ""}${nMov !== undefined ? `Ho letto ${nMov} pagamenti in uscita. ` : ""}${trovati.length ? `Ho trovato <b>${trovati.length} spese che si ripetono</b>. Controlla nome e categoria e aggiungi quelle giuste:` : "Non ho trovato nuove spese ricorrenti (quelle che hai già inserito sono escluse)."}</p>
+  ${trovati.map((t,k) => `<div class="found"><div class="row"><span style="font-size:22px">${t.ico}</span><div style="flex:1;min-width:0"><input value="${esc(t.nome)}" onchange="trovati[${k}].nome=this.value" style="padding:6px 8px;font-weight:600"><div class="mute" style="margin-top:4px">${eur(t.imp)}${t.variabile?" (media, importo variabile)":""} · ${FREQ[t.freq]} · visto ${t.n} volte<br>Prossima stimata: ${dataBreve(pd(t.prox))}</div>
+  <select onchange="trovati[${k}].cat=this.value;trovati[${k}].ico=CAT[this.value].i" style="padding:6px 8px;margin-top:6px;font-size:14px">${Object.entries(CAT).map(([c,v])=>`<option value="${c}" ${c===t.cat?"selected":""}>${v.i} ${v.n}</option>`).join("")}</select></div></div>
+  <div class="row" style="margin-top:8px;justify-content:flex-end"><button class="mini grey" onclick="trovati.splice(${k},1);mostraTrovati()">Ignora</button><button class="mini" onclick="aggiungiTrovato(${k})">Aggiungi</button></div></div>`).join("")}
+  ${trovati.length > 1 ? `<button class="btn" onclick="while(trovati.length)aggiungiTrovato(0,true);chiudi();vai('home');toast('✅','Spese aggiunte')">Aggiungi tutte</button>` : ""}
+  <button class="btn ghost" onclick="chiudi()">Chiudi</button>`);
+}
+function aggiungiTrovato(k, silenzioso){
+  const t = trovati.splice(k,1)[0];
+  D.spese.push({id:nuovoId(), nome:t.nome, cat:t.cat, imp:t.imp, freq:t.freq, prox:t.prox, giorno:t.giorno, inizio:t.inizio, auto:true, ico:t.ico, note:"Rilevata dall'estratto conto"});
+  salvaD();
+  if(!silenzioso){ toast("✅", `${esc(t.nome)} aggiunta`); go(); if(trovati.length) mostraTrovati(); else chiudi(); }
+}
+
+/* ================== ACCESSO ================== */
+function mostraLogin(msg){
+  pronto = false; UTENTE = null; tab = "login";
+  document.querySelector("nav").style.display = "none";
+  document.getElementById("sub").textContent = "Accedi per vedere le tue spese";
+  document.getElementById("main").innerHTML = `<form class="card" onsubmit="accedi();return false"><h2>🔐 Accedi</h2>
+  <label>Nome utente</label><input id="lUser" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+  <label>Password</label><input id="lPass" type="password" autocomplete="current-password" required>
+  <div id="lErr" style="color:var(--red);font-size:13px;margin-top:10px">${msg ? esc(msg) : ""}</div>
+  <button class="btn" id="lBtn" type="submit">Entra</button></form>
+  <p class="mute" style="text-align:center">Resti collegato per 90 giorni su questo dispositivo.</p>`;
+}
+async function accedi(){
+  const b = document.getElementById("lBtn"), err = document.getElementById("lErr");
+  b.disabled = true; b.textContent = "Accesso…"; err.textContent = "";
+  try{
+    await api("login", {method:"POST", body:JSON.stringify({username:document.getElementById("lUser").value.trim(), password:document.getElementById("lPass").value})});
+    avvio();
+  }catch(e){ err.textContent = e.message === "Failed to fetch" ? "Server non raggiungibile" : e.message; b.disabled = false; b.textContent = "Entra"; }
+}
+async function esci(){
+  if(!confirm("Uscire da Caccia Spese su questo dispositivo?")) return;
+  try{ await disattivaNotifiche(true); }catch(e){}
+  try{ await api("logout", {method:"POST"}); }catch(e){}
+  localStorage.removeItem(CACHE_KEY); D = normalizza({}); VER = 0; mostraLogin();
+}
+
+/* ================== NOTIFICHE PUSH (dal mini PC) ================== */
+let pushAttivo = false;
+async function swReg(){
+  if(!("serviceWorker" in navigator)) return null;
+  return Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 5000))]);
+}
+function b64ToBytes(s){ const p = "=".repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g,"+").replace(/_/g,"/")); return Uint8Array.from(b, c => c.charCodeAt(0)); }
+async function controllaPush(){
+  pushAttivo = false;
+  if(!("PushManager" in window) || !("Notification" in window) || Notification.permission !== "granted") return;
+  const reg = await swReg(); if(!reg) return;
+  const sub = await reg.pushManager.getSubscription();
+  if(sub){ pushAttivo = true; api("push/subscribe", {method:"POST", body:JSON.stringify(sub.toJSON())}).catch(()=>{}); }
+}
+async function attivaNotifiche(){
+  try{
+    const p = await Notification.requestPermission();
+    if(p !== "granted"){ toast("⚠️","Permesso negato: le notifiche restano spente"); go(); return; }
+    const reg = await swReg(); if(!reg){ toast("⚠️","Notifiche non disponibili in questo browser"); return; }
+    const {key} = await api("push/key");
+    let sub = await reg.pushManager.getSubscription();
+    if(!sub) sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64ToBytes(key)});
+    await api("push/subscribe", {method:"POST", body:JSON.stringify(sub.toJSON())});
+    pushAttivo = true; go();
+    await api("push/test", {method:"POST"});
+    toast("🔔","Notifiche attive: ti ho mandato una prova");
+  }catch(e){ if(e.message !== "login") toast("⚠️","Non sono riuscito ad attivarle: " + e.message); }
+}
+async function disattivaNotifiche(silenzioso){
+  const reg = await swReg(); const sub = reg && await reg.pushManager.getSubscription();
+  if(sub){ await api("push/unsubscribe", {method:"POST", body:JSON.stringify({endpoint:sub.endpoint})}).catch(()=>{}); await sub.unsubscribe(); }
+  pushAttivo = false;
+  if(silenzioso !== true){ go(); toast("🔕","Notifiche disattivate su questo dispositivo"); }
+}
+async function provaNotifica(){
+  try{ const r = await api("push/test", {method:"POST"}); toast("🔔", r.sent ? "Prova inviata: arriva tra pochi secondi" : "Nessun dispositivo iscritto: riattiva le notifiche"); }
+  catch(e){ if(e.message !== "login") toast("⚠️", e.message); }
+}
+function avvisoApertura(){
+  const l = [...scadute(), ...prossime(D.imp.preavviso)]; if(!l.length) return;
+  toast("⏰", l.length === 1 ? `${esc(l[0].s.nome)} ${quando(l[0].d)}` : `${l.length} scadenze in arrivo`);
+}
+
+/* ================== INSTALLAZIONE E AVVIO ================== */
+let installEvt = null;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; if(tab === "avvisi") go(); });
+async function installa(){ if(!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; go(); }
+/* Aggiornamenti: quando sul mini PC c'è una versione nuova, l'app la prende da sola e si ricarica una volta */
+if("serviceWorker" in navigator){
+  const avevaVersione = !!navigator.serviceWorker.controller;
+  let ricaricata = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if(avevaVersione && !ricaricata){ ricaricata = true; location.reload(); } });
+  navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).then(reg => {
+    document.addEventListener("visibilitychange", () => { if(!document.hidden) reg.update().catch(()=>{}); });
+  }).catch(()=>{});
+}
+
+async function caricaDalServer(){
+  const r = await api("state");
+  const c = leggiCopia();
+  if(c && c.u === UTENTE && c.pending && c.VER === r.version){ D = normalizza(c.D); VER = c.VER; daSalvare = true; }
+  else { D = normalizza(r.data); VER = r.version; daSalvare = false; }
+}
+async function avvio(){
+  try{
+    const a = await api("auth");
+    if(!a.logged){ mostraLogin(a.configured === false ? "Sul server non c'è ancora nessun account." : ""); return; }
+    UTENTE = a.username;
+    await caricaDalServer();
+  }catch(e){
+    if(e.message === "login") return;
+    const c = leggiCopia();
+    if(!c){ document.getElementById("main").innerHTML = `<div class="card empty"><div>📴</div><h2>Server non raggiungibile</h2><p class="mute">Controlla la connessione e riprova.</p><button class="btn" onclick="location.reload()">Riprova</button></div>`; return; }
+    UTENTE = c.u; D = normalizza(c.D); VER = c.VER; daSalvare = !!c.pending; eraOffline = false; offline(true);
+  }
+  pronto = true;
+  document.querySelector("nav").style.display = "";
+  const h = location.hash.replace("#",""); tab = V[h] ? h : "home";
+  aggiornaScadenze(); copiaLocale(daSalvare); go();
+  if(daSalvare) sincronizza();
+  controllaPush().then(() => { if(tab === "avvisi") go(); });
+  setTimeout(avvisoApertura, 800);
+  if(D.misure){ delete D.misure; salvaD(); }  // misure dello schermo della versione 1.4: non servono più
+}
+document.addEventListener("visibilitychange", async () => {
+  if(document.hidden || !pronto) return;
+  if(!daSalvare && !inSync){ try{ await caricaDalServer(); offline(false); }catch(e){} }
+  aggiornaScadenze(); go();
+});
+avvio();
+
+</script>
+</body>
+</html>
